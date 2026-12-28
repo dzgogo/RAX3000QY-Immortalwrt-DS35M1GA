@@ -54,7 +54,11 @@ else
   PKG_HASH:=dummy
 endif
 
-PKG_SOURCE:=$(subst $(PKG_NAME),$(PKG_NAME)-$(PKG_VERSION),$(PKG_SOURCE_URL_FILE))
+# Upstream keeps the asset names unversioned inside every release tag
+# (chinadns-ng+wolfssl_noasm@aarch64-linux-musl@generic+v8a@fast+lto), so the
+# download name must stay identical to PKG_SOURCE_URL_FILE. Prefixing it with
+# the version, as the feed copy does, makes GitHub answer 404 - verified.
+PKG_SOURCE:=$(PKG_SOURCE_URL_FILE)
 PKG_SOURCE_URL:=https://github.com/zfl9/chinadns-ng/releases/download/$(PKG_VERSION)/
 
 PKG_LICENSE:=AGPL-3.0-only
