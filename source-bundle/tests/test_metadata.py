@@ -7,9 +7,10 @@ import unittest
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / 'scripts'))
 from verify_metadata import (parse_packageinfo, validate_config,  # noqa: E402
-                             validate_passwall_catalog)
-from prepare_apps import (pin_default_theme, pin_split_mode,  # noqa: E402
-                          remove_retired_feed_packages, assert_locked_packages)
+                             validate_passwall_catalog, validate_vendored_catalog)
+from prepare_apps import (assert_vendored_packages, pin_default_theme,  # noqa: E402
+                          pin_split_mode, remove_retired_feed_packages,
+                          assert_locked_packages)
 
 GOOD = '''Source-Makefile: package/feeds/luci/luci-app-passwall/Makefile
 Package: luci-app-passwall
@@ -33,6 +34,28 @@ NO_XRAY = GOOD.replace(':xray-core', ':v2ray-core')
 
 LOCAL_PASSWALL = GOOD.replace('package/feeds/luci/luci-app-passwall/Makefile',
                               'package/rax-local/luci-app-passwall/Makefile')
+
+VENDORED = '''Source-Makefile: package/chinadns-ng/Makefile
+Package: chinadns-ng
+Version: 2025.08.09-r1
+Depends: libc
+@@
+Source-Makefile: package/dns2socks/Makefile
+Package: dns2socks
+Version: 2.1-r1
+Depends: libc +libpthread
+@@
+Source-Makefile: package/ipt2socks/Makefile
+Package: ipt2socks
+Version: 1.1.4-r1
+Depends: libc
+@@
+Source-Makefile: package/tcping/Makefile
+Package: tcping
+Version: 2020-07-04-r1
+Depends: libc
+@@
+'''
 
 SEED = '\n'.join([
     'CONFIG_PACKAGE_luci-app-passwall=y',
@@ -116,6 +139,32 @@ class MetadataTests(unittest.TestCase):
             # meaningless there; the shebang above is what uci-defaults keys on.
             if os.name != 'nt':
                 self.assertTrue(script.stat().st_mode & 0o111)
+
+    def test_vendored_helpers_from_overlay_are_accepted(self):
+        validate_vendored_catalog(VENDORED)
+
+    def test_vendored_helper_from_feed_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_vendored_catalog(
+                VENDORED.replace('Source-Makefile: package/ipt2socks/Makefile',
+                                 'Source-Makefile: package/feeds/packages/ipt2socks/Makefile'))
+
+    def test_missing_vendored_helper_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_vendored_catalog(VENDORED.replace('Package: tcping', 'Package: tcpingX'))
+
+    def test_vendored_makefiles_reach_the_source_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ('chinadns-ng', 'dns2socks', 'ipt2socks', 'tcping'):
+                target = Path(tmp) / 'package' / name
+                target.mkdir(parents=True)
+                (target / 'Makefile').write_text(
+                    'PKG_NAME:=' + name + '\ninclude $(INCLUDE_DIR)/package.mk\n')
+            self.assertEqual(sorted(assert_vendored_packages(tmp)),
+                             ['chinadns-ng', 'dns2socks', 'ipt2socks', 'tcping'])
+            (Path(tmp) / 'package' / 'tcping' / 'Makefile').unlink()
+            with self.assertRaises(ValueError):
+                assert_vendored_packages(tmp)
 
     def test_missing_feed_packages_are_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

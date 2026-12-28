@@ -1,8 +1,10 @@
-"""Assert the locked feeds provide the PassWall stack, then pin theme and language.
+"""Assert the locked feeds plus the bundled helpers provide the PassWall stack.
 
-This branch ships no prebuilt upstream downloads: PassWall, Xray and every
-dependency come from the already-pinned feeds, so apps.lock.json is empty and
-nothing is fetched outside the feed revisions recorded in feeds.conf.lock.
+PassWall 26.12.13 and Xray 26.11.9 live in the pinned feeds, but the current
+packages feed no longer carries four of PassWall's hard dependencies
+(chinadns-ng, dns2socks, ipt2socks, tcping). They ship with this bundle as tiny
+upstream Makefiles under overlay/package/, each pinning its own release and
+SHA-256, so the stack resolves without touching a moving branch.
 """
 import hashlib
 import sys
@@ -21,10 +23,15 @@ REQUIRED_FEED_PACKAGES = (
     'luci-app-passwall',
     'xray-core',
     'v2ray-geodata',
+    'microsocks',
+)
+
+# PassWall dependencies the current packages feed dropped; this bundle carries
+# their Makefiles in the overlay, so they must land in the source tree instead.
+VENDORED_PACKAGES = (
     'chinadns-ng',
     'dns2socks',
     'ipt2socks',
-    'microsocks',
     'tcping',
 )
 
@@ -80,6 +87,25 @@ def assert_locked_packages(source):
     if missing:
         raise ValueError('locked feeds are missing: ' + ', '.join(missing))
     return names
+
+
+def assert_vendored_packages(source):
+    """Raise unless every bundled helper Makefile reached the source tree."""
+    root = Path(source) / 'package'
+    missing = []
+    for name in VENDORED_PACKAGES:
+        makefile = root / name / 'Makefile'
+        if not makefile.is_file():
+            missing.append(name)
+            continue
+        text = makefile.read_text(encoding='utf-8', errors='replace')
+        if 'PKG_NAME:=' + name not in text:
+            raise ValueError('vendored Makefile names another package: ' + name)
+        if 'include $(INCLUDE_DIR)/package.mk' not in text:
+            raise ValueError('vendored Makefile is not a package recipe: ' + name)
+    if missing:
+        raise ValueError('vendored helpers are missing: ' + ', '.join(missing))
+    return list(VENDORED_PACKAGES)
 
 
 def remove_retired_feed_packages(source):
@@ -150,18 +176,20 @@ def pin_split_mode(source):
 
 
 def prepare(source, cache):
-    """Validate the locked feeds, drop the retired stack, pin theme, language, split mode.
+    """Validate the feeds and helpers, drop the retired stack, pin theme, language, split mode.
 
     ``cache`` is accepted for interface compatibility with the previous
-    OpenClash bundle, which downloaded hash-locked tarballs into it. This
-    branch needs no downloads, so nothing is written there.
+    OpenClash bundle, which downloaded hash-locked tarballs into it. Package
+    sources are fetched by ``make download`` itself, so nothing is written here.
     """
     Path(cache).mkdir(parents=True, exist_ok=True)
     assert_locked_packages(source)
+    vendored = assert_vendored_packages(source)
     removed = remove_retired_feed_packages(source)
     pin_default_theme(source)
     pin_split_mode(source)
-    print('PassWall stack present in locked feeds'
+    print('PassWall stack present in locked feeds plus bundled helpers ('
+          + ', '.join(vendored) + ')'
           + (', retired: ' + ', '.join(removed) if removed else '')
           + '; default theme pinned to ' + THEME + ', language to ' + LANGUAGE
           + ', split mode to mainland whitelist (no geo data, no GeoView)')

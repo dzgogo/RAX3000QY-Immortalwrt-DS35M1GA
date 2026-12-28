@@ -25,8 +25,18 @@ tuning it.
 
 ## Included
 
-- **PassWall 26.12.13** from the pinned luci feed, default off until configured.
-- **Xray core 26.11.9** (feed pin), which covers VLESS, VMess, Trojan and Shadowsocks.
+- **PassWall 26.12.13** from the pinned luci feed (`7b326b8b`), default off until configured.
+- **Xray core 26.11.9** from the pinned packages feed (`1c512933`), covering VLESS, VMess,
+  Trojan and Shadowsocks. This is the point of the rebuild: the flashed 26.3.27 core refused the
+  current finalmask/fragment options with `LengthMin can't be 0` and cannot do ECH.
+- **Four helper packages bundled in the overlay**: `chinadns-ng` (2025.08.09), `dns2socks`
+  (2.1), `ipt2socks` (1.1.4) and `tcping` (2020-07-04). PassWall hard-depends on all four, but
+  the current packages feed no longer carries them (the board tree does not either), so
+  `overlay/package/<name>/` ships the upstream Makefiles with their own source pins and
+  SHA-256. `apply_port.py` installs them into `package/` beside the regular tree and
+  `prepare_apps.py` fails the build if one is missing. Only `chinadns-ng` pulls a prebuilt
+  release binary (that is how upstream packages it, hash-locked); the other three compile
+  from source.
 - **Split traffic in "mainland whitelist" mode, with no geo database and no GeoView.**
   `99-rax-passwall` pins `chn_list='direct'`, `tcp_proxy_mode='proxy'`,
   `udp_proxy_mode='disable'`, `use_gfw_list='0'`, `filter_proxy_ipv6='1'`. Splitting then
@@ -69,10 +79,11 @@ tuning it.
 - PassWall keeps its runtime state in `/tmp`, so normal proxying does not write to the
   small overlay. Enabling large rule downloads still costs flash; keep them small.
 
-`apps.lock.json` is intentionally empty: this branch downloads no hash-locked upstream
-archives. PassWall, Xray and every dependency resolve from the two feed revisions already
-recorded in `feeds.conf.lock`, so the feed pin check in `build.sh` remains the source of
-truth.
+`apps.lock.json` stays empty: the bundle itself downloads no hash-locked upstream archive.
+PassWall, Xray, `v2ray-geodata` and `microsocks` resolve from the four feed revisions recorded
+in `feeds.conf.lock`; the four bundled helper recipes carry their own version and SHA-256 pins
+(`chinadns-ng` is a hash-checked release binary). The feed pin check in `build.sh` and the
+payload check in `apply_port.py` remain the source of truth.
 
 ## Build / acceptance
 
@@ -82,12 +93,14 @@ and compressed to `build.log.xz` after the run so artifacts stay small.
 Manual Actions only; no Release publication, deployment or router connection.
 
 `scripts/prepare_apps.py` asserts that the locked feeds really provide `luci-app-passwall`,
-`xray-core` and the helper packages, removes retired feed symlinks if present, and pins
+`xray-core`, `v2ray-geodata` and `microsocks`, and that the four bundled helper recipes landed
+in `package/`; then it removes retired feed symlinks if present, pins
 `luci.main.mediaurlbase` to the Material theme plus `luci.main.lang` to `zh-cn`, and writes
 `99-rax-passwall` so a fresh flash starts in mainland-whitelist split mode.
 `scripts/verify_metadata.py` then refuses a
 config or package catalog that still selects OpenClash, Mihomo, Argon, Ruby, GeoIP, GeoView or
-sing-box, and requires exactly one feed-sourced `luci-app-passwall` depending on `xray-core`.
+sing-box, requires exactly one feed-sourced `luci-app-passwall` depending on `xray-core`, and
+requires each bundled helper to come from `package/<name>/` instead of a feed.
 
 Actual factory UBI and sysupgrade contents must pass `scripts/verify_images.py`.
 Budget: 48MiB / 128KiB = 384 physical blocks; 4 UBI internal + 20 bad reserve;

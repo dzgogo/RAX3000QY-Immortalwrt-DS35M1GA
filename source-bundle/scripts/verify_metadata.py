@@ -41,6 +41,16 @@ FORBIDDEN_PACKAGES = (
     'ruby',
 )
 
+# PassWall dependencies the current packages feed dropped. They come from the
+# overlay the bundle installs into package/, so their metadata must point at the
+# source tree rather than at a feed.
+VENDORED_PACKAGES = (
+    'chinadns-ng',
+    'dns2socks',
+    'ipt2socks',
+    'tcping',
+)
+
 
 def parse_packageinfo(text):
     """Parse OpenWrt packageinfo into [{name, source, depends}]."""
@@ -92,6 +102,19 @@ def validate_passwall_catalog(text):
     print('PassWall catalog is unique, feed-sourced and depends on Xray')
 
 
+def validate_vendored_catalog(text):
+    """Each bundled helper must have exactly one source-tree provider."""
+    entries = parse_packageinfo(text)
+    for name in VENDORED_PACKAGES:
+        copies = [e for e in entries if e['name'] == name]
+        if len(copies) != 1:
+            raise ValueError(name + ' must have exactly one provider, found %d' % len(copies))
+        source = '/' + copies[0]['source']
+        if '/feeds/' in source or '/package/' + name + '/Makefile' not in source:
+            raise ValueError(name + ' must come from the bundled overlay, got ' + copies[0]['source'])
+    print('Bundled helpers are sourced from the reviewed overlay')
+
+
 def validate_config(text):
     selected = {line.strip() for line in text.splitlines()}
     bad = [line for line in FORBIDDEN_CONFIG if line in selected]
@@ -106,4 +129,6 @@ if __name__ == '__main__':
     if len(sys.argv) != 3:
         raise SystemExit('usage: verify_metadata.py CONFIG_FULL PACKAGEINFO')
     validate_config(Path(sys.argv[1]).read_text())
-    validate_passwall_catalog(Path(sys.argv[2]).read_text(encoding='utf-8', errors='replace'))
+    catalog = Path(sys.argv[2]).read_text(encoding='utf-8', errors='replace')
+    validate_passwall_catalog(catalog)
+    validate_vendored_catalog(catalog)

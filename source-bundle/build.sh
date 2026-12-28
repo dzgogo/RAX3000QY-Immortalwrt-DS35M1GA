@@ -99,7 +99,8 @@ if grep -Eq '^CONFIG_VERSION_(CODE_)?FILENAMES=y$' .config; then
 fi
 for package in luci-app-passwall xray-core luci-theme-material luci-i18n-base-zh-cn \
                luci-i18n-passwall-zh-cn zram-swap kmod-zram kmod-ath11k-smallbuffers \
-               dnsmasq-full kmod-tun kmod-nft-tproxy; do
+               dnsmasq-full kmod-tun kmod-nft-tproxy \
+               chinadns-ng dns2socks ipt2socks tcping; do
     grep -qx "CONFIG_PACKAGE_${package}=y" .config || { printf 'ERROR: missing config: %s\n' "$package" >&2; exit 1; }
 done
 # Geo databases stay out of the image on purpose: geoip.dat is 22.7MB and the

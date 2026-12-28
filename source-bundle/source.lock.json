@@ -29,7 +29,11 @@
     "package/kernel/mac80211/patches/ath11k/951-wifi-ath11k-introduct-CONFIG_ATH11K_SMALLBUFFERS.patch": "ebd92270831f9e7ee9703bcc7d7dc80b5cc6777fc8e204368944b74c83c10954",
     "package/firmware/ipq-wifi/Makefile": "d27253c1165d7d96d6d8887b40d82681dac9760a9dac0dfc0dbde99283c4f736",
     "package/firmware/ipq-wifi/src/board-cmcc_rax3000q.ipq5018": "05f8f60e0c6d1bd98c2c95a6b1409451e5e145ea58e26fb2be73f17ef2338254",
-    "package/firmware/ipq-wifi/src/board-cmcc_rax3000q.qcn6122": "172300206c046aab96fcda4e09cb906e45697123eee723d81a9445f45af89b3b"
+    "package/firmware/ipq-wifi/src/board-cmcc_rax3000q.qcn6122": "172300206c046aab96fcda4e09cb906e45697123eee723d81a9445f45af89b3b",
+    "package/chinadns-ng/Makefile": "ea5d661690c34905b5a4bc680458ffeac14ef0b4239859c3e861a9ce18db6d31",
+    "package/dns2socks/Makefile": "5389287f6c474e29bba2a0578ce104cb966ae812dc0d16498d6a51a065c833bb",
+    "package/ipt2socks/Makefile": "70b218e2a9e1479a7d2fa89b9c02fe9a4b84533d9bff921f212f84b7b91f47ba",
+    "package/tcping/Makefile": "57ee19ed6f2b11fbac11c7c8c25cb87579fd6ed37ee965ee5d9ff4c9af1ec397"
   },
   "prepared_driver_sha256": "abe8bada3df2eb076d0cf42d73b50f867d441e2f3055c8c521777848f1052a84",
   "feeds_sha256": "e16d6738d0ba144c7dfdae36e66a89d7ce5f096d320a8afa020d8f9e54b3a386"

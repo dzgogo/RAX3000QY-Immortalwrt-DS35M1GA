@@ -164,7 +164,8 @@ def verify(target, output, source):
                           ('kernel','6.12.103')]:
         if not re.search(r'^'+re.escape(name)+r' - '+re.escape(version), manifest, re.M):
             raise ValueError('package missing/wrong version: '+name)
-    for name in ['luci-theme-material','chinadns-ng','kmod-ath11k-smallbuffers',
+    for name in ['luci-theme-material','chinadns-ng','dns2socks','ipt2socks','tcping',
+                 'kmod-ath11k-smallbuffers',
                  'ath11k-firmware-ipq5018-qcn6122','ipq-wifi-cmcc_rax3000q','kmod-nft-tproxy',
                  'kmod-nft-nat','kmod-tun','dnsmasq-full','luci-compat',
                  'luci-i18n-base-zh-cn','luci-i18n-passwall-zh-cn','zram-swap','kmod-zram']:
@@ -235,6 +236,11 @@ def verify(target, output, source):
         rom=tmp/'rom'
         if not (rom/'usr/share/passwall').is_dir():
             raise ValueError('PassWall assets missing')
+        # The four helpers PassWall hard-depends on ship from the bundle overlay;
+        # their binaries must really be in the rootfs, not merely in the manifest.
+        for helper in ['chinadns-ng','dns2socks','ipt2socks','tcping']:
+            if not (rom/'usr/bin'/helper).is_file():
+                raise ValueError('PassWall helper binary missing: '+helper)
         # PassWall 26.12.x ships a classic Lua controller (luasrc/controller/passwall.lua)
         # and registers its menu from there; newer builds may add usr/share/luci/menu.d
         # JSON instead, so accept either provider.
