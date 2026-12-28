@@ -161,7 +161,7 @@ def verify(target, output, source):
     budget = capacity_budget(volumes[0]['reserved_lebs'], volumes[1]['reserved_lebs'])
     manifest = next(target.glob('*.manifest')).read_text()
     for name, version in [('luci-app-passwall','26.12.13'),('xray-core','26.11.9'),
-                          ('kernel','6.12.103')]:
+                          ('ucode','2026.04.24'),('kernel','6.12.103')]:
         if not re.search(r'^'+re.escape(name)+r' - '+re.escape(version), manifest, re.M):
             raise ValueError('package missing/wrong version: '+name)
     for name in ['luci-theme-material','chinadns-ng','dns2socks','ipt2socks','tcping',

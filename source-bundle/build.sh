@@ -70,6 +70,17 @@ fi
 git -C "$SOURCE" diff --quiet
 git -C "$SOURCE" diff --cached --quiet
 python3 "$BUNDLE/scripts/apply_port.py" "$SOURCE"
+# ucode is ported forward to the 2026-04-24 Git HEAD (payload in source.lock.json)
+# because the pinned luci feed needs ucode >= 2026.02.27. That upstream revision
+# merged the "older kernels" and "ubus refcount" fixes, so it no longer ships
+# those two patches; applying them to the newer source would fail. The removal is
+# captured in official-source-changes.patch like every other overlay edit.
+rm -f -- "$SOURCE/package/utils/ucode/patches/100-add-include-for-older-kernels.patch" \
+         "$SOURCE/package/utils/ucode/patches/120-ubus-fix-refcounting-bug.patch"
+for stale in 100-add-include-for-older-kernels.patch 120-ubus-fix-refcounting-bug.patch; do
+    [[ ! -e "$SOURCE/package/utils/ucode/patches/$stale" ]] \
+        || { printf 'ERROR: obsolete ucode patch still present: %s\n' "$stale" >&2; exit 1; }
+done
 
 python3 - "$BUNDLE" <<'PY'
 import hashlib, json, pathlib, sys
@@ -113,7 +124,7 @@ fi
 # host them. GeoView is also out: util_xray.lua only reaches it from the shunt
 # branch guarded by "use_gfw_list ~= 1 or chn_list ~= 0 -> return", and this image
 # runs the mainland whitelist (chn_list=direct, gfw list off), so it never fires.
-if grep -Eq '^CONFIG_PACKAGE_(luci-app-passwall_INCLUDE_(SingBox|Shadowsocks_Rust_Client|Geoview)|sing-box|geoview)=y$' .config; then
+if grep -Eq '^CONFIG_PACKAGE_(luci-app-passwall_INCLUDE_(SingBox|Shadowsocks_Rust_Client|V2ray_Geoview)|sing-box|geoview)=y$' .config; then
     printf '%s\n' 'ERROR: oversized PassWall helper selected.' >&2
     exit 1
 fi

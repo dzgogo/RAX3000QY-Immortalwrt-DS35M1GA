@@ -13,7 +13,8 @@
     "target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata": "8eb6dac7c4f35906f27311632f9f1b71ba6e88f3222f832be413188c6575eca4",
     "package/firmware/ipq-wifi/Makefile": "bf3df454767bcf751cf59cf1c46c6b5b8175875822a8924a4ac9c2d294122f91",
     "package/kernel/mac80211/ath.mk": "4fd1be2056c46ce8193760c5b76dc6a6eb86a131374a7bcc676f2288ca2343d8",
-    "package/kernel/mac80211/Makefile": "49228c318ba62baed1abda083c3ca80d8603e2e2ed9d9bed004efa38862389ec"
+    "package/kernel/mac80211/Makefile": "49228c318ba62baed1abda083c3ca80d8603e2e2ed9d9bed004efa38862389ec",
+    "package/utils/ucode/Makefile": "28f0b43320a4364ab53391d22f05b530258a4d03bb1cf5917551a9bcba7cd2c7"
   },
   "payloads": {
     "target/linux/qualcommax/image/ipq50xx.mk": "c10b7a3fc872315f2140eba685dc8f6475cbfa1ca7fdd0e0bfaaf3088c4eb19a",
@@ -33,7 +34,8 @@
     "package/chinadns-ng/Makefile": "dba9e822a39fc35d11e5a2bdda193c213f496ed036705aa8c90c4dca1fd995c9",
     "package/dns2socks/Makefile": "3d6993d396966362a50e987818b7367e79c400d3fc5363db26fc56095d69be56",
     "package/ipt2socks/Makefile": "70b218e2a9e1479a7d2fa89b9c02fe9a4b84533d9bff921f212f84b7b91f47ba",
-    "package/tcping/Makefile": "57ee19ed6f2b11fbac11c7c8c25cb87579fd6ed37ee965ee5d9ff4c9af1ec397"
+    "package/tcping/Makefile": "57ee19ed6f2b11fbac11c7c8c25cb87579fd6ed37ee965ee5d9ff4c9af1ec397",
+    "package/utils/ucode/Makefile": "0544855efb9c55b3aec808003a4ff9fb411b84847c761070c5a3835f9661d31e"
   },
   "prepared_driver_sha256": "abe8bada3df2eb076d0cf42d73b50f867d441e2f3055c8c521777848f1052a84",
   "feeds_sha256": "e16d6738d0ba144c7dfdae36e66a89d7ce5f096d320a8afa020d8f9e54b3a386"

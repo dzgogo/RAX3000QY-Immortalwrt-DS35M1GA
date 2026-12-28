@@ -22,7 +22,10 @@ FORBIDDEN_CONFIG = (
     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client=y',
     # GeoView is only reached by the shunt-node + GFW-mode branch, which this
     # mainland-whitelist image never runs, so the 7.1MB binary is dead weight.
-    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y',
+    # The PassWall option is spelled INCLUDE_V2ray_Geoview; the old
+    # INCLUDE_Geoview name does not exist and silently left geoview selected,
+    # which then failed at image install because no feed ships that package.
+    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geoview=y',
 )
 
 REQUIRED_CONFIG = (

@@ -97,7 +97,7 @@ class MetadataTests(unittest.TestCase):
                      'CONFIG_PACKAGE_ruby=y',
                      'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata=y',
                      'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y',
-                     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y'):
+                     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geoview=y'):
             with self.assertRaises(ValueError):
                 validate_config(SEED + '\n' + line)
 

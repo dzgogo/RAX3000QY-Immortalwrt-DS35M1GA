@@ -29,6 +29,14 @@ tuning it.
 - **Xray core 26.11.9** from the pinned packages feed (`1c512933`), covering VLESS, VMess,
   Trojan and Shadowsocks. This is the point of the rebuild: the flashed 26.3.27 core refused the
   current finalmask/fragment options with `LengthMin can't be 0` and cannot do ECH.
+- **ucode bumped to the 2026-04-24 Git HEAD** (base tree ships 2026-01-16). The pinned
+  luci feed declares `ucode >= 2026.02.27` on `luci-base`, `luci-mod-status` and both
+  themes, so the base tree's copy fails at package install. Only
+  `package/utils/ucode/Makefile` is replaced and it differs from the base copy in the
+  three version lines; ABI version stays 20230711. Upstream merged the "older kernels"
+  and "ubus refcount" fixes into that HEAD and stopped shipping both patches, so
+  `build.sh` deletes those two stale files before compiling (recorded in
+  `official-source-changes.patch`).
 - **Four helper packages bundled in the overlay**: `chinadns-ng` (2025.08.09), `dns2socks`
   (2.1), `ipt2socks` (1.1.4) and `tcping` (2020-07-04). PassWall hard-depends on all four, but
   the current packages feed no longer carries them (the board tree does not either), so
