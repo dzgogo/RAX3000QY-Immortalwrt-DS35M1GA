@@ -33,10 +33,12 @@ tuning it.
   luci feed declares `ucode >= 2026.02.27` on `luci-base`, `luci-mod-status` and both
   themes, so the base tree's copy fails at package install. Only
   `package/utils/ucode/Makefile` is replaced and it differs from the base copy in the
-  three version lines; ABI version stays 20230711. Upstream merged the "older kernels"
-  and "ubus refcount" fixes into that HEAD and stopped shipping both patches, so
-  `build.sh` deletes those two stale files before compiling (recorded in
-  `official-source-changes.patch`).
+  three version lines; ABI version stays 20230711. That HEAD merged three fixes the base
+  tree still carries as patches (`100` older kernels, `120` ubus refcount, `121`
+  externally owned channel), so only the two uloop patches it still ships (`110`,
+  `111`) are kept: `build.sh` prunes every other `*.patch` in
+  `package/utils/ucode/patches/` and then asserts exactly that pair remains (recorded
+  in `official-source-changes.patch`).
 - **Four helper packages bundled in the overlay**: `chinadns-ng` (2025.08.09), `dns2socks`
   (2.1), `ipt2socks` (1.1.4) and `tcping` (2020-07-04). PassWall hard-depends on all four, but
   the current packages feed no longer carries them (the board tree does not either), so

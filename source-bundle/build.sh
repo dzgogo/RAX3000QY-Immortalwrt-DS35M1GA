@@ -72,15 +72,23 @@ git -C "$SOURCE" diff --cached --quiet
 python3 "$BUNDLE/scripts/apply_port.py" "$SOURCE"
 # ucode is ported forward to the 2026-04-24 Git HEAD (payload in source.lock.json)
 # because the pinned luci feed needs ucode >= 2026.02.27. That upstream revision
-# merged the "older kernels" and "ubus refcount" fixes, so it no longer ships
-# those two patches; applying them to the newer source would fail. The removal is
-# captured in official-source-changes.patch like every other overlay edit.
-rm -f -- "$SOURCE/package/utils/ucode/patches/100-add-include-for-older-kernels.patch" \
-         "$SOURCE/package/utils/ucode/patches/120-ubus-fix-refcounting-bug.patch"
-for stale in 100-add-include-for-older-kernels.patch 120-ubus-fix-refcounting-bug.patch; do
-    [[ ! -e "$SOURCE/package/utils/ucode/patches/$stale" ]] \
-        || { printf 'ERROR: obsolete ucode patch still present: %s\n' "$stale" >&2; exit 1; }
+# merged three fixes the base tree still carries as patches (100 older kernels,
+# 120 ubus refcount, 121 externally owned channel), so only the two uloop patches
+# it still ships may survive; anything else would fail to apply to the newer
+# source. Pruning is captured in official-source-changes.patch like every other
+# overlay edit.
+ucode_patches="$SOURCE/package/utils/ucode/patches"
+for stale in "$ucode_patches"/*.patch; do
+    [[ -e "$stale" ]] || continue
+    case "$(basename -- "$stale")" in
+        110-uloop-allow-reusing-the-existing-environment.patch) ;;
+        111-uloop-add-optional-setup-callback-to-process.patch) ;;
+        *) rm -f -- "$stale" ;;
+    esac
 done
+kept_patches="$(cd -- "$ucode_patches" && printf '%s\n' *.patch | sort | tr '\n' ' ')"
+[[ "$kept_patches" == "110-uloop-allow-reusing-the-existing-environment.patch 111-uloop-add-optional-setup-callback-to-process.patch " ]] \
+    || { printf 'ERROR: unexpected ucode patch set: %s\n' "$kept_patches" >&2; exit 1; }
 
 python3 - "$BUNDLE" <<'PY'
 import hashlib, json, pathlib, sys
