@@ -37,6 +37,7 @@ c4047875e501b763ef97dfb1d79d960fcaa77c960daecc69b1ef6c5fb2556f7e  source-bundle/
 bf3df454767bcf751cf59cf1c46c6b5b8175875822a8924a4ac9c2d294122f91  source-bundle/tests/upstream/package/firmware/ipq-wifi/Makefile
 4fd1be2056c46ce8193760c5b76dc6a6eb86a131374a7bcc676f2288ca2343d8  source-bundle/tests/upstream/package/kernel/mac80211/ath.mk
 49228c318ba62baed1abda083c3ca80d8603e2e2ed9d9bed004efa38862389ec  source-bundle/tests/upstream/package/kernel/mac80211/Makefile
+28f0b43320a4364ab53391d22f05b530258a4d03bb1cf5917551a9bcba7cd2c7  source-bundle/tests/upstream/package/utils/ucode/Makefile
 4bb76e6f33b6f2bbb7c52820ed5c47df1fef78443b39ab94a8a6987cb8b0f33c  source-bundle/tests/upstream/target/linux/qualcommax/image/ipq50xx.mk
 6bab2a204fdb5e6f70e795dc68760d24b5b4aa3b9fc00e4c29297983e1bb0228  source-bundle/tests/upstream/target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network
 8eb6dac7c4f35906f27311632f9f1b71ba6e88f3222f832be413188c6575eca4  source-bundle/tests/upstream/target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
