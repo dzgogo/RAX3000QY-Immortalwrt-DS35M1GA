@@ -1,9 +1,9 @@
-"""Reject a config that still pulls the retired proxy stack.
+"""Reject a config that still pulls the retired proxy stack or oversized helpers.
 
-Checked before compilation: the seed must select PassWall with Xray only, no retired
-component may be reintroduced from outside the pinned feeds, and the real package
-metadata must contain exactly one luci-app-passwall that comes from the luci feed and
-depends on xray-core.
+Checked before compilation: the seed must select PassWall with Xray only, keep the
+48MiB slot free of sing-box / geo databases, and the real package metadata must
+contain exactly one luci-app-passwall that comes from the luci feed and depends on
+xray-core.
 """
 import sys
 from pathlib import Path
@@ -15,13 +15,23 @@ FORBIDDEN_CONFIG = (
     'CONFIG_PACKAGE_ruby=y',
     'CONFIG_PACKAGE_ruby-yaml=y',
     'CONFIG_RUBY_ENABLE_YJIT=y',
+    # Geo databases and the heavy optional helpers are deliberately absent: the
+    # slot is 48MiB and geoip.dat alone is 22.7MB. They are fetched from the UI later.
+    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata=y',
+    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y',
+    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client=y',
+    # GeoView is only reached by the shunt-node + GFW-mode branch, which this
+    # mainland-whitelist image never runs, so the 7.1MB binary is dead weight.
+    'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y',
 )
 
 REQUIRED_CONFIG = (
     'CONFIG_PACKAGE_luci-app-passwall=y',
     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y',
-    'CONFIG_PACKAGE_luci-theme-openwrt=y',
+    'CONFIG_PACKAGE_luci-theme-material=y',
+    'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y',
     'CONFIG_PACKAGE_dnsmasq-full=y',
+    'CONFIG_PACKAGE_zram-swap=y',
 )
 
 FORBIDDEN_PACKAGES = (
@@ -86,7 +96,7 @@ def validate_config(text):
     selected = {line.strip() for line in text.splitlines()}
     bad = [line for line in FORBIDDEN_CONFIG if line in selected]
     if bad:
-        raise ValueError('retired packages still selected: ' + ', '.join(bad))
+        raise ValueError('retired or oversized packages still selected: ' + ', '.join(bad))
     missing = [line for line in REQUIRED_CONFIG if line not in selected]
     if missing:
         raise ValueError('required config missing: ' + ', '.join(missing))

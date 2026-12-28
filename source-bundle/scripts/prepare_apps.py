@@ -1,4 +1,4 @@
-"""Assert the locked feeds provide the PassWall stack, then pin the light theme.
+"""Assert the locked feeds provide the PassWall stack, then pin theme and language.
 
 This branch ships no prebuilt upstream downloads: PassWall, Xray and every
 dependency come from the already-pinned feeds, so apps.lock.json is empty and
@@ -9,9 +9,12 @@ import sys
 import tarfile
 from pathlib import Path, PurePosixPath
 
-# luci-theme-openwrt installs its media under htdocs/luci-static/openwrt.org,
-# so the mediaurlbase must name that directory, not "openwrt".
-THEME = 'openwrt.org'
+# luci-theme-material installs its media under htdocs/luci-static/material and
+# registers the theme as luci.themes.Material, so mediaurlbase must name that
+# directory. "material" alone would leave the UI without CSS/JS on the device.
+THEME = 'material'
+# LuCI language code; the catalogs themselves come from luci-i18n-*-zh-cn.
+LANGUAGE = 'zh-cn'
 
 # Packages that must exist as feed packages before .config is generated.
 REQUIRED_FEED_PACKAGES = (
@@ -95,23 +98,59 @@ def remove_retired_feed_packages(source):
     return removed
 
 
-def pin_default_theme(source, theme=THEME):
-    """Write the uci-defaults that make LuCI open with the light stock theme."""
+def pin_default_theme(source, theme=THEME, language=LANGUAGE):
+    """Write the uci-defaults that open LuCI with Material theme and Chinese UI."""
     defaults = Path(source) / 'files' / 'etc' / 'uci-defaults' / '99-rax-theme'
     defaults.parent.mkdir(parents=True, exist_ok=True)
     defaults.write_text(
         '#!/bin/sh\n'
         '# Network, authentication and explicit MAC overrides remain user configuration.\n'
         "uci -q set luci.main.mediaurlbase='/luci-static/" + theme + "'\n"
-        "uci -q set luci.themes.OpenWrt='/luci-static/" + theme + "'\n"
+        "uci -q set luci.themes.Material='/luci-static/" + theme + "'\n"
+        "uci -q set luci.main.lang='" + language + "'\n"
         'uci -q commit luci\n'
         'exit 0\n'
     )
     defaults.chmod(0o755)
 
 
+def pin_split_mode(source):
+    """Write the uci-defaults that put PassWall in mainland-whitelist split mode.
+
+    Plan A splits at the nftables/DNS layer with the chnlist and chnroute text
+    lists: domestic destinations stay direct, everything else is proxied. It
+    needs neither a geo database nor GeoView, so the gfw list stays off (that is
+    the only switch that drags geosite.dat into the routing config).
+    UDP stays unproxied on purpose: VLESS over WebSocket cannot carry UDP.
+    """
+    defaults = Path(source) / 'files' / 'etc' / 'uci-defaults' / '99-rax-passwall'
+    defaults.parent.mkdir(parents=True, exist_ok=True)
+    defaults.write_text(
+        '#!/bin/sh\n'
+        '# Plan A: mainland whitelist split, no geo database, no GeoView.\n'
+        'CONF=/etc/config/passwall\n'
+        'if [ ! -f "$CONF" ] && [ -f /usr/share/passwall/0_default_config ]; then\n'
+        '    cp -f /usr/share/passwall/0_default_config "$CONF"\n'
+        'fi\n'
+        'if [ -f "$CONF" ]; then\n'
+        "    uci -q set passwall.@global[0].chn_list='direct'\n"
+        "    uci -q set passwall.@global[0].tcp_proxy_mode='proxy'\n"
+        "    uci -q set passwall.@global[0].udp_proxy_mode='disable'\n"
+        "    uci -q set passwall.@global[0].use_direct_list='1'\n"
+        "    uci -q set passwall.@global[0].use_proxy_list='1'\n"
+        "    uci -q set passwall.@global[0].use_block_list='1'\n"
+        "    uci -q set passwall.@global[0].use_gfw_list='0'\n"
+        "    uci -q set passwall.@global[0].filter_proxy_ipv6='1'\n"
+        "    uci -q set passwall.@global[0].dns_redirect='1'\n"
+        '    uci -q commit passwall\n'
+        'fi\n'
+        'exit 0\n'
+    )
+    defaults.chmod(0o755)
+
+
 def prepare(source, cache):
-    """Validate the locked feeds, drop the retired stack and pin the theme.
+    """Validate the locked feeds, drop the retired stack, pin theme, language, split mode.
 
     ``cache`` is accepted for interface compatibility with the previous
     OpenClash bundle, which downloaded hash-locked tarballs into it. This
@@ -121,9 +160,11 @@ def prepare(source, cache):
     assert_locked_packages(source)
     removed = remove_retired_feed_packages(source)
     pin_default_theme(source)
+    pin_split_mode(source)
     print('PassWall stack present in locked feeds'
           + (', retired: ' + ', '.join(removed) if removed else '')
-          + '; default theme pinned to ' + THEME)
+          + '; default theme pinned to ' + THEME + ', language to ' + LANGUAGE
+          + ', split mode to mainland whitelist (no geo data, no GeoView)')
 
 
 if __name__ == '__main__':

@@ -97,9 +97,25 @@ if grep -Eq '^CONFIG_VERSION_(CODE_)?FILENAMES=y$' .config; then
     printf '%s\n' 'ERROR: unexpected version prefix in firmware filenames.' >&2
     exit 1
 fi
-for package in luci-app-passwall xray-core v2ray-geoip v2ray-geosite luci-theme-openwrt kmod-ath11k-smallbuffers dnsmasq-full kmod-tun kmod-nft-tproxy; do
+for package in luci-app-passwall xray-core luci-theme-material luci-i18n-base-zh-cn \
+               luci-i18n-passwall-zh-cn zram-swap kmod-zram kmod-ath11k-smallbuffers \
+               dnsmasq-full kmod-tun kmod-nft-tproxy; do
     grep -qx "CONFIG_PACKAGE_${package}=y" .config || { printf 'ERROR: missing config: %s\n' "$package" >&2; exit 1; }
 done
+# Geo databases stay out of the image on purpose: geoip.dat is 22.7MB and the
+# slot is 48MiB. PassWall downloads them from its own UI when the user asks.
+if grep -Eq '^CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata=y$|^CONFIG_PACKAGE_v2ray-geoi(p|site)=y$' .config; then
+    printf '%s\n' 'ERROR: geo databases must not be baked into the image.' >&2
+    exit 1
+fi
+# PassWall 26.12.x defaults sing-box and SS-Rust to y on aarch64; the slot cannot
+# host them. GeoView is also out: util_xray.lua only reaches it from the shunt
+# branch guarded by "use_gfw_list ~= 1 or chn_list ~= 0 -> return", and this image
+# runs the mainland whitelist (chn_list=direct, gfw list off), so it never fires.
+if grep -Eq '^CONFIG_PACKAGE_(luci-app-passwall_INCLUDE_(SingBox|Shadowsocks_Rust_Client|Geoview)|sing-box|geoview)=y$' .config; then
+    printf '%s\n' 'ERROR: oversized PassWall helper selected.' >&2
+    exit 1
+fi
 if grep -qx 'CONFIG_PACKAGE_kmod-ath11k=y' .config; then
     printf '%s\n' 'ERROR: regular ath11k selected instead of smallbuffers.' >&2
     exit 1
@@ -131,6 +147,9 @@ PY
 make -j"$JOBS" V=s
 
 TARGET='bin/targets/qualcommax/ipq50xx'
+# DEVICE_MODEL stays RAX3000Q on purpose: this stem and the sysupgrade
+# supported_devices entry come from vendor+model, and the board reports
+# "cmcc,rax3000q". Only the DTS model string carries the QY suffix.
 STEM='immortalwrt-qualcommax-ipq50xx-cmcc_rax3000q'
 for suffix in initramfs-uImage.itb squashfs-factory.ubi squashfs-sysupgrade.bin; do
     [[ -s "$TARGET/$STEM-$suffix" ]] || { printf 'ERROR: missing image: %s\n' "$suffix" >&2; exit 1; }

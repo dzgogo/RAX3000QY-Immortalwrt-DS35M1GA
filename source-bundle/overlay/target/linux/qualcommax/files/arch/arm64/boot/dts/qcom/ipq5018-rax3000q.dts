@@ -11,7 +11,11 @@
 #include <dt-bindings/leds/common.h>
 
 / {
-	model = "CMCC RAX3000Q";
+	/* Shown in LuCI (Status - Overview, i.e. /tmp/sysinfo/model). The board is the
+	 * QY variant; the compatible string below stays "cmcc,rax3000q" because
+	 * sysupgrade and the board.d/11-ath11k scripts match on it.
+	 */
+	model = "CMCC RAX3000QY";
 	compatible = "cmcc,rax3000q", "qcom,ipq5018";
 
 	aliases {
@@ -374,6 +378,9 @@
 &wifi {
 	// IPQ5018
 	qcom,rproc = <&q6_wcss_pd1>;
+	/* Selects board-2.bin inside ipq-wifi-cmcc_rax3000q; renaming this string to
+	 * match the model would leave both radios without calibration data.
+	 */
 	qcom,ath11k-calibration-variant = "CMCC-RAX3000Q";
 	qcom,ath11k-fw-memory-mode = <1>;
 	qcom,bdf-addr = <0x4c400000>;

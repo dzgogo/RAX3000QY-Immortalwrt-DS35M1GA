@@ -16,14 +16,14 @@
     "package/kernel/mac80211/Makefile": "49228c318ba62baed1abda083c3ca80d8603e2e2ed9d9bed004efa38862389ec"
   },
   "payloads": {
-    "target/linux/qualcommax/image/ipq50xx.mk": "39c4c8be0ef68ff3e01c4bd523052faac72d75cf99ba91dc224868c987598946",
+    "target/linux/qualcommax/image/ipq50xx.mk": "c10b7a3fc872315f2140eba685dc8f6475cbfa1ca7fdd0e0bfaaf3088c4eb19a",
     "target/linux/qualcommax/patches-6.12/2500-rax-ds35m1ga-qpic.patch": "206e8951259c6f0128fa5cd8a08e3d26ded82e5d574bfc6ab4a3f14cd0c5b8e4",
     "target/linux/qualcommax/ipq50xx/base-files/lib/functions/rax-qy.sh": "ed496e37a42c3503150116119447d2bc811d1be55b0c6bdfe98189d4d6f462aa",
     "target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh": "b6f17e1c7ba533959299086a3a2d85fcc916acde5b2512b25c1a63482bbcb6a9",
     "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network": "b197b363b84c1d86fa99466be28c64fb2806e87c2f2412bf4a92720b30d1d269",
     "target/linux/qualcommax/ipq50xx/base-files/etc/init.d/rax-mac-audit": "b79c83f520453efb14771a469f04e66e22d666c40a911f8d0fabae36392d9642",
     "target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata": "46552f9eca0c5689b14d3da1468c1141b7712b45b1fc1189967cb71aa4661240",
-    "target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-rax3000q.dts": "838b372b98b1b01293bfedaaab24d8eeff610bf2378287de8b55524bdedca22f",
+    "target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-rax3000q.dts": "ee922c42633813a179edce889e54f29b841c906d1f6b642ef99bae58404ce003",
     "package/kernel/mac80211/ath.mk": "53a84f81314bda666f98fed81351a54f0b527a29bd47f014835c921192720233",
     "package/kernel/mac80211/Makefile": "e29a1778dd3b64e80ee599b1a67331a7984fe2e37be73dda9e2f55211cf045aa",
     "package/kernel/mac80211/patches/ath11k/951-wifi-ath11k-introduct-CONFIG_ATH11K_SMALLBUFFERS.patch": "ebd92270831f9e7ee9703bcc7d7dc80b5cc6777fc8e204368944b74c83c10954",
@@ -32,5 +32,5 @@
     "package/firmware/ipq-wifi/src/board-cmcc_rax3000q.qcn6122": "172300206c046aab96fcda4e09cb906e45697123eee723d81a9445f45af89b3b"
   },
   "prepared_driver_sha256": "abe8bada3df2eb076d0cf42d73b50f867d441e2f3055c8c521777848f1052a84",
-  "feeds_sha256": "d67911f43cd8b2f22453c4af26f651e02ecd0f01dae6ecd98f2bc98920149a2f"
+  "feeds_sha256": "e16d6738d0ba144c7dfdae36e66a89d7ce5f096d320a8afa020d8f9e54b3a386"
 }

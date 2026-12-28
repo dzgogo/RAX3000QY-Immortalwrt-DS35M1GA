@@ -147,6 +147,9 @@ def extract_rom(image, destination):
 
 def verify(target, output, source):
     target, output, source = map(Path, (target, output, source))
+    # DEVICE_MODEL intentionally stays RAX3000Q (image stem + sysupgrade
+    # supported_devices), so the file names keep the old spelling even though the
+    # DTB model below reads CMCC RAX3000QY.
     stem = 'immortalwrt-qualcommax-ipq50xx-cmcc_rax3000q-'
     images = {name: target / (stem+suffix) for name,suffix in
               [('initramfs','initramfs-uImage.itb'),('factory','squashfs-factory.ubi'),
@@ -157,18 +160,27 @@ def verify(target, output, source):
     volumes = ubi_volumes(images['factory'].read_bytes())
     budget = capacity_budget(volumes[0]['reserved_lebs'], volumes[1]['reserved_lebs'])
     manifest = next(target.glob('*.manifest')).read_text()
-    for name, version in [('luci-app-passwall','26.9.1'),('kernel','6.12.103')]:
+    for name, version in [('luci-app-passwall','26.12.13'),('xray-core','26.11.9'),
+                          ('kernel','6.12.103')]:
         if not re.search(r'^'+re.escape(name)+r' - '+re.escape(version), manifest, re.M):
             raise ValueError('package missing/wrong version: '+name)
-    for name in ['luci-theme-openwrt','xray-core','v2ray-geoip','v2ray-geosite','chinadns-ng','kmod-ath11k-smallbuffers',
+    for name in ['luci-theme-material','chinadns-ng','kmod-ath11k-smallbuffers',
                  'ath11k-firmware-ipq5018-qcn6122','ipq-wifi-cmcc_rax3000q','kmod-nft-tproxy',
-                 'kmod-nft-nat','kmod-tun','dnsmasq-full','luci-compat']:
+                 'kmod-nft-nat','kmod-tun','dnsmasq-full','luci-compat',
+                 'luci-i18n-base-zh-cn','luci-i18n-passwall-zh-cn','zram-swap','kmod-zram']:
         if not re.search(r'^'+re.escape(name)+r' - ', manifest, re.M):
             raise ValueError('required package missing: '+name)
     # The OpenClash stack must not reappear: 256MiB RAM and a 48MiB slot cannot host it.
     for name in ['luci-app-openclash','luci-theme-argon','rax-mihomo','ruby']:
         if re.search(r'^'+re.escape(name)+r' - ', manifest, re.M):
             raise ValueError('retired package in image: '+name)
+    # Geo databases and sing-box are deliberately not baked in: they do not fit the
+    # 48MiB slot. GeoIP is downloaded from the PassWall UI afterwards. GeoView is
+    # out too: only the shunt-node + GFW-mode branch calls it, and this image runs
+    # the mainland whitelist with the gfw list off.
+    for name in ['v2ray-geoip','v2ray-geosite','sing-box','geoview','luci-theme-openwrt']:
+        if re.search(r'^'+re.escape(name)+r' - ', manifest, re.M):
+            raise ValueError('oversized or retired package in image: '+name)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         with tarfile.open(images['sysupgrade']) as tar:
@@ -196,7 +208,8 @@ def verify(target, output, source):
         matches = re.findall(r'Image (\d+) \(([^)]+)\)', listing)
         fdt_index = next(i for i,n in matches if n.startswith('fdt'))
         subprocess.run(['dumpimage','-T','flat_dt','-p',fdt_index,'-o',str(tmp/'board.dtb'),str(tmp/'kernel')],check=True)
-        if run('fdtget',str(tmp/'board.dtb'),'/','model') != 'CMCC RAX3000Q':
+        # The DTB model is what LuCI prints under Status - Overview.
+        if run('fdtget',str(tmp/'board.dtb'),'/','model') != 'CMCC RAX3000QY':
             raise ValueError('wrong compiled board DTB')
         # Check actual DTB MAC cells, not just source strings.
         expected = b'root=/dev/ubiblock0_1'
@@ -222,9 +235,9 @@ def verify(target, output, source):
         rom=tmp/'rom'
         if not (rom/'usr/share/passwall').is_dir():
             raise ValueError('PassWall assets missing')
-        # PassWall 26.9.1 ships a classic Lua controller (luasrc/controller/passwall.lua,
-        # ~43 kB) and registers its menu from there; the package has no
-        # usr/share/luci/menu.d/*.json at all, so accept either provider.
+        # PassWall 26.12.x ships a classic Lua controller (luasrc/controller/passwall.lua)
+        # and registers its menu from there; newer builds may add usr/share/luci/menu.d
+        # JSON instead, so accept either provider.
         controller=rom/'usr/lib/lua/luci/controller/passwall.lua'
         menujson=rom/'usr/share/luci/menu.d/luci-app-passwall.json'
         lua_menu=controller.is_file() and controller.stat().st_size>4096
@@ -250,10 +263,23 @@ def verify(target, output, source):
         theme=re.search(r"/luci-static/([A-Za-z0-9._-]+)",theme_file.read_text())
         if not theme:
             raise ValueError('theme default names no mediaurlbase')
-        # luci-theme-openwrt serves its media from htdocs/luci-static/openwrt.org,
-        # so "openwrt" alone would leave the UI without CSS/JS on the device.
-        if theme.group(1)!='openwrt.org':
-            raise ValueError('expected stock openwrt theme, got '+theme.group(1))
+        # luci-theme-material serves its media from htdocs/luci-static/material,
+        # so "material" is the only acceptable mediaurlbase here.
+        if theme.group(1)!='material':
+            raise ValueError('expected material theme, got '+theme.group(1))
+        if "luci.main.lang='zh-cn'" not in theme_file.read_text():
+            raise ValueError('default UI language is not Simplified Chinese')
+        # The PassWall split defaults must ship as uci-defaults and pin the
+        # mainland whitelist, otherwise a fresh flash falls back to whatever the
+        # upstream template says (chn_list unset, gfw list on -> needs geosite.dat).
+        split_file=rom/'etc/uci-defaults/99-rax-passwall'
+        if not split_file.is_file():
+            raise ValueError('PassWall split-mode defaults missing')
+        split_text=split_file.read_text()
+        for expectation in ("chn_list='direct'","tcp_proxy_mode='proxy'",
+                            "udp_proxy_mode='disable'","use_gfw_list='0'"):
+            if expectation not in split_text:
+                raise ValueError('split-mode default missing: '+expectation)
         if not (rom/'etc/init.d/rax-mac-audit').is_file():
             raise ValueError('factory MAC runtime audit missing')
         if not (rom/'www/luci-static'/theme.group(1)).is_dir():
@@ -267,6 +293,7 @@ def verify(target, output, source):
                 raise ValueError('Wi-Fi board data missing')
         report={'status':'offline-verified-not-hardware-tested','volumes':volumes,'capacity':budget,
                 'proxy':{'stack':'passwall-xray','theme':theme.group(1),
+                         'split':'mainland-whitelist','geo_data':False,'geoview':False,
                          'menu_provider':'lua-controller' if lua_menu else 'menu.d',
                          'core_bytes':sum(p.stat().st_size for p in (rom/'usr/sbin').glob('xray*')),
                          'passwall_payload_bytes':sum(p.stat().st_size for p in (rom/'usr/share/passwall').rglob('*') if p.is_file())},

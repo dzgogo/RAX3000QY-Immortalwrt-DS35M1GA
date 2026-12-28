@@ -255,6 +255,10 @@ define Device/cmcc_rax3000q
 	$(call Device/FitImage)
 	$(call Device/UbiFit)
 	DEVICE_VENDOR := CMCC
+	# Deliberately still RAX3000Q: the image stem and the sysupgrade
+	# supported_devices entry derive from vendor+model, while the running board
+	# reports "cmcc,rax3000q". The QY variant is exposed through the DTS model
+	# string (LuCI 状态 → 概览) instead, so upgrades keep matching.
 	DEVICE_MODEL := RAX3000Q
 	DEVICE_DTS_CONFIG := config@mp02.1
 	SOC := ipq5018

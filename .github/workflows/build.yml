@@ -99,11 +99,23 @@ jobs:
         if: always()
         run: df -h /
 
+      # Name the bundle after the hour the build finished in Beijing time, so the
+      # Actions list reads as a date instead of a run counter. The step runs on
+      # failure too, so the artifact still carries a timestamp.
+      - name: Compute artifact timestamp
+        id: stamp
+        if: always()
+        shell: bash
+        run: |
+          value=$(TZ='Asia/Shanghai' date +%Y%m%d-%H)
+          printf 'stamp: %s (Asia/Shanghai)\n' "$value"
+          printf 'value=%s\n' "$value" >> "$GITHUB_OUTPUT"
+
       - name: Upload firmware, matching packages and build evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
         with:
-          name: rax-qy-official-25.12.2-passwall-r1-${{ github.run_number }}
+          name: RAX3000QY-PassWall-${{ steps.stamp.outputs.value }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14

@@ -8,16 +8,16 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / 'scripts'))
 from verify_metadata import (parse_packageinfo, validate_config,  # noqa: E402
                              validate_passwall_catalog)
-from prepare_apps import (pin_default_theme, remove_retired_feed_packages,  # noqa: E402
-                          assert_locked_packages)
+from prepare_apps import (pin_default_theme, pin_split_mode,  # noqa: E402
+                          remove_retired_feed_packages, assert_locked_packages)
 
 GOOD = '''Source-Makefile: package/feeds/luci/luci-app-passwall/Makefile
 Package: luci-app-passwall
-Version: 26.9.1-r1
+Version: 26.12.13-r1
 Depends: libc +chinadns-ng +dns2socks +ipt2socks +microsocks +tcping +PACKAGE_luci-app-passwall_INCLUDE_Xray:xray-core
 @@
 Package: luci-i18n-passwall-zh-cn
-Version: git-26.9.1
+Version: git-26.12.13
 Depends: luci-app-passwall
 @@
 '''
@@ -37,8 +37,10 @@ LOCAL_PASSWALL = GOOD.replace('package/feeds/luci/luci-app-passwall/Makefile',
 SEED = '\n'.join([
     'CONFIG_PACKAGE_luci-app-passwall=y',
     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y',
-    'CONFIG_PACKAGE_luci-theme-openwrt=y',
+    'CONFIG_PACKAGE_luci-theme-material=y',
+    'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y',
     'CONFIG_PACKAGE_dnsmasq-full=y',
+    'CONFIG_PACKAGE_zram-swap=y',
 ])
 
 
@@ -69,7 +71,10 @@ class MetadataTests(unittest.TestCase):
         for line in ('CONFIG_PACKAGE_luci-app-openclash=y',
                      'CONFIG_PACKAGE_rax-mihomo=y',
                      'CONFIG_PACKAGE_luci-theme-argon=y',
-                     'CONFIG_PACKAGE_ruby=y'):
+                     'CONFIG_PACKAGE_ruby=y',
+                     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata=y',
+                     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y',
+                     'CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y'):
             with self.assertRaises(ValueError):
                 validate_config(SEED + '\n' + line)
 
@@ -82,13 +87,35 @@ class MetadataTests(unittest.TestCase):
         self.assertIn('feeds/luci/', entries['luci-app-passwall']['source'])
         self.assertIn('xray-core', entries['luci-app-passwall']['depends'])
 
-    def test_theme_defaults_set_openwrt_media_url(self):
+    def test_theme_defaults_set_material_media_url_and_chinese(self):
         with tempfile.TemporaryDirectory() as tmp:
             pin_default_theme(Path(tmp))
             text = (Path(tmp) / 'files/etc/uci-defaults/99-rax-theme').read_text()
-            self.assertIn("mediaurlbase='/luci-static/openwrt.org'", text)
-            self.assertIn("luci.themes.OpenWrt='/luci-static/openwrt.org'", text)
+            self.assertIn("mediaurlbase='/luci-static/material'", text)
+            self.assertIn("luci.themes.Material='/luci-static/material'", text)
+            self.assertIn("luci.main.lang='zh-cn'", text)
             self.assertIn('commit luci', text)
+
+    def test_split_mode_defaults_pin_mainland_whitelist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pin_split_mode(Path(tmp))
+            script = Path(tmp) / 'files/etc/uci-defaults/99-rax-passwall'
+            text = script.read_text()
+            # chn_list=direct is the mainland whitelist; gfw list off keeps
+            # geosite.dat out of the routing config; UDP stays direct because
+            # VLESS over WebSocket cannot relay UDP.
+            self.assertIn("chn_list='direct'", text)
+            self.assertIn("tcp_proxy_mode='proxy'", text)
+            self.assertIn("udp_proxy_mode='disable'", text)
+            self.assertIn("use_gfw_list='0'", text)
+            self.assertIn('commit passwall', text)
+            # Must survive a first boot without /etc/config/passwall.
+            self.assertIn('/usr/share/passwall/0_default_config', text)
+            self.assertTrue(text.startswith('#!/bin/sh\n'))
+            # Windows only maps chmod onto the read-only bit, so the mode check is
+            # meaningless there; the shebang above is what uci-defaults keys on.
+            if os.name != 'nt':
+                self.assertTrue(script.stat().st_mode & 0o111)
 
     def test_missing_feed_packages_are_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

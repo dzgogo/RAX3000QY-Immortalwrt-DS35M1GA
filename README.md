@@ -6,14 +6,22 @@ DS35M1GA board, with **PassWall + Xray** instead of OpenClash + Mihomo.
 - Board port (DS35M1GA QPIC 0x84 fix, dual-CPU QCA8337 topology, DSA, ART/BDF,
   ath11k smallbuffers, TZPARAM MACs) is inherited unchanged from the validated
   `rax-official-25.12.2-argon-openclash` branch.
-- Proxy stack: `luci-app-passwall` 26.9.1 + `xray-core` (VLESS / VMess / Trojan / SS) +
-  `v2ray-geoip` and `v2ray-geosite`. Both databases are kept on purpose so that Xray-native
-  `geoip:cn` / `geosite:` templates cannot fail at runtime (cost: ~25MB raw, compressed in
-  the slot). Sing-box, shadowsocks-rust, haproxy, hysteria, naiveproxy, shadow-tls, brook,
-  v2ray/xray plugins and simple-obfs are explicitly deselected.
-- Theme: stock `luci-theme-openwrt` (media served from `/luci-static/openwrt.org`).
-  Argon and both OpenClash dashboards are gone. `luci-theme-material` is not in the pinned
-  luci feed, so it is not used.
+- Proxy stack: `luci-app-passwall` 26.12.13 + `xray-core` 26.11.9 (VLESS / VMess / Trojan / SS).
+  Splitting is the **mainland whitelist** (`chn_list=direct`, gfw list off, UDP unproxied),
+  pinned by `99-rax-passwall`, so it runs off the `chnlist`/`chnroute` text lists. No geo
+  databases are baked in — `v2ray-geodata` costs ~25MB raw and the slot is 48MiB, so GeoIP is
+  downloaded from the PassWall UI when needed. GeoView is deselected too: `util_xray.lua`
+  reaches it only from the shunt-node branch guarded by
+  `if use_gfw_list ~= "1" or chn_list ~= "0" then return end`, which this mode never enters.
+  Sing-box, shadowsocks-rust, shadowsocksr-libev,
+  haproxy, smartdns, hysteria, naiveproxy, shadow-tls, brook, v2ray/xray plugins and
+  simple-obfs are explicitly deselected.
+- Theme: `luci-theme-material` (media served from `/luci-static/material`); Argon,
+  `luci-theme-openwrt` and both OpenClash dashboards are gone.
+- Language: Simplified Chinese by default (`luci-i18n-base-zh-cn`, `luci-i18n-passwall-zh-cn`
+  and `luci.main.lang='zh-cn'`); `CONFIG_LUCI_LANG_zh_Hans` stays unset so it does not
+  default-select every translation package.
+- `zram-swap` (with `kmod-zram`) compresses idle pages instead of swapping to flash.
 - `dnsmasq-full` with nftset, nft tproxy/nat/socket kmods, `kmod-tun`, `kmod-inet-diag`.
 - PassWall is **disabled by default** and keeps runtime state in `/tmp`, so normal use
   does not write to the ~3MiB overlay.
@@ -74,6 +82,11 @@ Only `workflow_dispatch` is enabled. Builds upload artifacts, never Releases, an
 workflow touches a router. A run is only a success when `BUILD-STATUS.txt` says
 `OFFLINE VERIFIED` and the artifact holds initramfs, factory UBI and sysupgrade images
 plus matching packages and checksums. Failed runs may still upload logs.
+Artifacts are named `RAX3000QY-PassWall-<YYYYMMDD-HH>` using the Asia/Shanghai hour in which
+the build finished. The board reports itself as `CMCC RAX3000QY` in LuCI → 状态 → 概览 (DTS
+`model`), while `DEVICE_MODEL`, the `compatible` string and the ath11k calibration variant
+intentionally keep the old `rax3000q` spelling that image names, sysupgrade matching and the
+BDF lookup depend on.
 
 ## First boot
 
